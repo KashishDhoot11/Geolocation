@@ -10,7 +10,10 @@ const inputElevation = document.querySelector(".form__input--elevation");
 // prettier-ignore
 const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-let latitude, longitude, coord;
+let latitude,
+  longitude,
+  coord,
+  workouts = [];
 var map;
 
 function calculateSpeed({ type, distance, duration }) {
@@ -32,10 +35,13 @@ function getWorkoutsFromLocalStorage() {
   return workouts ?? [];
 }
 
-function setLocalStorage(workoutdata = {}) {
-  const workouts = getWorkoutsFromLocalStorage();
-  const updatedWorkouts = [...workouts, workoutdata];
-  localStorage.setItem("workouts", JSON.stringify(updatedWorkouts));
+function setWorkoutsInLocalStorage(workouts) {
+  localStorage.setItem("workouts", JSON.stringify(workouts));
+}
+
+function addWorkout(workoutdata = {}) {
+  workouts.push(workoutdata);
+  setWorkoutsInLocalStorage(workouts);
 }
 
 function hideForm() {
@@ -65,6 +71,26 @@ function showMarker(coords, description, type) {
     )
     .setPopupContent(`${type === "running" ? "🏃‍♂️" : "🚴‍♀️"} ${description}`)
     .openPopup();
+}
+
+function moveToPopup(e) {
+  if (!map) return;
+
+  const workoutEl = e.target.closest(".workout");
+  if (!workoutEl) return;
+
+  const workout = workouts.find((work) => work.id === workoutEl.dataset.id);
+  if (!workout) return;
+
+  const { coord } = workout;
+  if (!coord) return;
+
+  map.setView(coord, 13, {
+    animate: true,
+    pan: {
+      duration: 1,
+    },
+  });
 }
 
 function showWorkoutData(workoutdata = {}) {
@@ -155,7 +181,6 @@ function newWorkout(e) {
   let description = `${type[0].toUpperCase()}${type.slice(1)} on ${
     months[date.getMonth()]
   } ${date.getDate()}`;
-  console.log(coord);
 
   let cadence, elevation;
 
@@ -200,7 +225,7 @@ function newWorkout(e) {
   showWorkoutData(workoutdata);
 
   hideForm();
-  setLocalStorage(workoutdata);
+  addWorkout(workoutdata);
 }
 
 function init() {
@@ -228,35 +253,15 @@ function loadMapAndData(position) {
 }
 
 function loadStoredWorkouts() {
-  const workouts = getWorkoutsFromLocalStorage();
+  workouts = getWorkoutsFromLocalStorage();
 
-  console.log({ workouts });
-
-  workouts.forEach((workout) => {
-    console.log({ workout });
+  workouts?.forEach((workout) => {
     showWorkoutData(workout);
   });
 }
 
-// function moveToPopup(e) {
-//   if (!map) return;
-
-//   const workoutEl = e.target.closest(".workout");
-
-//   if (!workoutEl) return;
-
-//   const workout = workouts.find((work) => work.id === workoutEl.dataset.id);
-
-//   map.setView(coord, 13, {
-//     animate: true,
-//     pan: {
-//       duration: 1,
-//     },
-//   });
-// }
-
 form.addEventListener("submit", newWorkout);
 inputType.addEventListener("change", toggleElevationField);
-// containerWorkouts.addEventListener("click", moveToPopup);
+containerWorkouts.addEventListener("click", moveToPopup);
 
 init();
