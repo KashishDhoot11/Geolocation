@@ -1,63 +1,5 @@
 "use strict";
 
-// class Workout {
-//   date = new Date();
-//   id = (Date.now() + "").slice(-10);
-//   clicks = 0;
-
-//   constructor(coords, distance, duration) {
-//     // this.date = ...
-//     // this.id = ...
-//     this.coords = coords; // [lat, lng]
-//     this.distance = distance; // in km
-//     this.duration = duration; // in min
-//   }
-
-//   setDescription() {
-//     // prettier-ignore
-//     const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-
-//     this.description = `${this.type[0].toUpperCase()}${this.type.slice(1)} on ${
-//       months[this.date.getMonth()]
-//     } ${this.date.getDate()}`;
-//   }
-// }
-
-// class Running extends Workout {
-//   type = "running";
-
-//   constructor(coords, distance, duration, cadence) {
-//     super(coords, distance, duration);
-//     this.cadence = cadence;
-//     this.calcPace();
-//     this.setDescription();
-//   }
-
-//   calcPace() {
-//     // min/km
-//     this.pace = this.duration / this.distance;
-//     return this.pace;
-//   }
-// }
-
-// class Cycling extends Workout {
-//   type = "cycling";
-
-//   constructor(coords, distance, duration, elevationGain) {
-//     super(coords, distance, duration);
-//     this.elevationGain = elevationGain;
-//     // this.type = 'cycling';
-//     this.calcSpeed();
-//     this._setDescription();
-//   }
-
-//   calcSpeed() {
-//     // km/h
-//     this.speed = this.distance / (this.duration / 60);
-//     return this.speed;
-//   }
-// }
-
 const form = document.querySelector(".form");
 const containerWorkouts = document.querySelector(".workouts");
 const inputType = document.querySelector(".form__input--type");
@@ -70,32 +12,11 @@ const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 
 let latitude, longitude, coord;
 var map;
-if (navigator.geolocation) {
-  navigator.geolocation.getCurrentPosition(loadMap, function () {
-    alert("Could not get your location");
-  });
-}
-function loadMap(position) {
-  longitude = position.coords.longitude;
-  latitude = position.coords.latitude;
-  coord = [latitude, longitude];
-  showMark(coord);
-}
-
-function showMark(coords) {
-  map = L.map("map").setView(coords, 13);
-
-  L.tileLayer("https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png", {
-    attribution:
-      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-  }).addTo(map);
-  map.on("click", onMapClick);
-}
 function showMarker(coords, description, type) {
-  L.marker(coords)
-    .addTo(map)
+  L?.marker(coords)
+    ?.addTo(map)
     .bindPopup(
-      L.popup({
+      L?.popup({
         maxWidth: 250,
         minWidth: 100,
         autoClose: false,
@@ -154,11 +75,10 @@ function newWorkout(e) {
   } ${date.getDate()}`;
   console.log(coord);
 
-  let pace, speed, cadence, elevation;
-  // If workout running, create running object
+  let cadence, elevation;
+
   if (type === "running") {
     cadence = +inputCadence.value;
-    pace = duration / distance;
 
     // Check if data is valid
     if (
@@ -173,7 +93,6 @@ function newWorkout(e) {
   // If workout cycling, create cycling object
   if (type === "cycling") {
     elevation = +inputElevation.value;
-    speed = distance / (duration / 60);
 
     if (
       !validInputs(distance, duration, elevation) ||
@@ -183,7 +102,51 @@ function newWorkout(e) {
       return alert("Inputs have to be positive numbers!");
     }
   }
+
+  const workoutdata = {
+    description,
+    distance,
+    duration,
+    type,
+    id,
+    elevation,
+    cadence,
+    coord,
+  };
+
   // Hide form + clear input fields
+  showWorkoutData(workoutdata);
+
+  hideForm();
+  setLocalStorage(workoutdata);
+}
+
+function calculateSpeed({ type, distance, duration }) {
+  let speed;
+
+  if (type === "running") {
+    speed = duration / distance;
+  } else {
+    speed = distance / (duration / 60);
+  }
+
+  return speed;
+}
+
+function showWorkoutData(workoutdata = {}) {
+  const {
+    id,
+    type,
+    distance,
+    description,
+    duration,
+    cadence,
+    elevation,
+    coord,
+  } = workoutdata;
+
+  const speed = calculateSpeed({ type, distance, duration });
+
   let html = `<li class="workout workout--${type}" data-id="${id}">
         <h2 class="workout__title">${description}</h2>
         <div class="workout__details">
@@ -200,7 +163,7 @@ function newWorkout(e) {
     html += `
         <div class="workout__details">
           <span class="workout__icon">⚡️</span>
-          <span class="workout__value">${pace.toFixed(1)}</span>
+          <span class="workout__value">${speed.toFixed(1)}</span>
           <span class="workout__unit">min/km</span>
         </div>
         <div class="workout__details">
@@ -228,12 +191,19 @@ function newWorkout(e) {
   form.insertAdjacentHTML("afterend", html);
 
   showMarker(coord, description, type);
-
-  hideForm();
-  setLocalStorage();
 }
-function setLocalStorage() {
-  localStorage.setItem("workouts", JSON.stringify());
+
+function getWorkoutsFromLocalStorage() {
+  const data = localStorage.getItem("workouts");
+  const workouts = JSON.parse(data);
+
+  return workouts ?? [];
+}
+
+function setLocalStorage(workoutdata = {}) {
+  const workouts = getWorkoutsFromLocalStorage();
+  const updatedWorkouts = [...workouts, workoutdata];
+  localStorage.setItem("workouts", JSON.stringify(updatedWorkouts));
 }
 
 function hideForm() {
@@ -248,3 +218,40 @@ function hideForm() {
   form.classList.add("hidden");
   setTimeout(() => (form.style.display = "grid"), 1000);
 }
+
+function init() {
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(loadMapAndData, function () {
+      return alert("Could not get your location");
+    });
+  }
+}
+
+function loadMapAndData(position) {
+  longitude = position.coords.longitude;
+  latitude = position.coords.latitude;
+  const coords = [latitude, longitude];
+
+  map = L.map("map").setView(coords, 13);
+
+  L.tileLayer("https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png", {
+    attribution:
+      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+  }).addTo(map);
+  map.on("click", onMapClick);
+
+  loadStoredWorkouts();
+}
+
+function loadStoredWorkouts() {
+  const workouts = getWorkoutsFromLocalStorage();
+
+  console.log({ workouts });
+
+  workouts.forEach((workout) => {
+    console.log({ workout });
+    showWorkoutData(workout);
+  });
+}
+
+init();
