@@ -108,7 +108,10 @@ function showWorkoutData(workoutdata = {}) {
   const speed = calculateSpeed({ type, distance, duration });
 
   let html = `<li class="workout workout--${type}" data-id="${id}">
-        <h2 class="workout__title">${description}</h2>
+        <div class="header"> 
+          <h2 class="workout__title">${description}</h2>
+          <button class="delete">x</button>
+        </div>
         <div class="workout__details">
           <span class="workout__icon">${type === "running" ? "🏃‍♂️" : "🚴‍♀️"}</span>
           <span class="workout__value">${distance}</span>
@@ -131,6 +134,7 @@ function showWorkoutData(workoutdata = {}) {
           <span class="workout__value">${cadence}</span>
           <span class="workout__unit">spm</span>
         </div>
+
       </li>
       `;
 
